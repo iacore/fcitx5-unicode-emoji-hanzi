@@ -4,7 +4,7 @@
 #include <vector>
 
 // A mnemonic the picker knows besides character names: an XCompose sequence
-// (`so` for §) or an espanso trigger (`a-` for ā, `\date` for today).
+// (`so` for §) or an espanso trigger (`a-` for ā, `date` for today).
 struct TextTrigger {
   QString trigger;
   QString replacement;

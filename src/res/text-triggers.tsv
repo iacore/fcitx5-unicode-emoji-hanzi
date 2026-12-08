@@ -22,6 +22,6 @@ E-	Ē
 I-	Ī
 O-	Ō
 U-	Ū
-\date	{{date}}
-\time	{{time}}
-\datetime	{{datetime}}
+date	{{date}}
+time	{{time}}
+datetime	{{datetime}}
