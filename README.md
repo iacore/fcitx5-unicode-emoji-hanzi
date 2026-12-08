@@ -89,7 +89,7 @@ Press `Tab` until the status bar highlights `✍` and the picker switches to the
 Recognition is two recognizers over one drawing. A 3755-class MobileNetV2 over the GB2312 level-1
 set, running on [ggml](https://github.com/ggml-org/ggml), answers in about 15 ms: CPU only, loaded
 on first use. The same drawing also goes through three routes ported from the
-[hanzi-handwriting](https://tangled.org/1a-insec.net/hanzi-handwriting) matcher, which are what reach the
+[hanzi-handwriting](https://tangled.org/iacore.at.1a-insec.net/hanzi-handwriting) matcher, which are what reach the
 characters that classifier has no label for. Only Hanzi are covered so far; emoji and kaomoji are
 untouched.
 
