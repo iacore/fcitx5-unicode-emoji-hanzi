@@ -105,6 +105,8 @@ set(SRC_FILES_COMMON
   src/kaomojis.cpp
   src/LeanSymbols.cpp
   src/UnicodeSearch.cpp
+  src/EmojiMartSearch.cpp
+  src/TextTriggers.cpp
   src/EmojiPickerSettings.cpp
   src/EmojiPickerWindow.cpp
   src/EmojiPickerWindow.qrc
@@ -265,7 +267,7 @@ target_link_libraries(picker-gui Qt5::Core Qt5::Gui Qt5::Widgets PkgConfig::ICU 
 
 # Search harness: prints what a query resolves to, and how long the Unicode
 # fallback takes, without an input method or a window.
-add_executable(search-verify tools/search-verify.cpp src/LeanSymbols.cpp src/UnicodeSearch.cpp src/EmojiPickerWindow.qrc)
+add_executable(search-verify tools/search-verify.cpp src/LeanSymbols.cpp src/UnicodeSearch.cpp src/EmojiMartSearch.cpp src/TextTriggers.cpp src/EmojiPickerWindow.qrc)
 set_target_properties(search-verify PROPERTIES
   CXX_STANDARD ${CXX_STANDARD_OVERRIDE}
   CXX_STANDARD_REQUIRED ON

@@ -201,23 +201,43 @@ build of the revision before it.
 
 ## Searching for characters 🔎
 
-Typing into the search box answers from three sources, in this order, and the
+Typing into the search box answers from four sources, in this order, and the
 first source that knows the query ends the search:
 
-1. **Lean 4 abbreviations.** The table the Lean 4 VS Code extension substitutes
+1. **Text triggers.** The mnemonics the picker absorbed when `~/.XCompose` and
+   the espanso configuration were retired: `so` gives `§`, `pl` gives `¶`, `e`
+   gives `𝑒`, `lz` gives `◊`, `dm` gives `⬥`, `ut` gives `‿`, `a-` through `u-`
+   and their capitals give the macron vowels, and `\date` gives today's date.
+   Matching is exact and case sensitive; trailing whitespace is ignored, which
+   makes espanso's spelling `a- ` work too. The table is
+   `src/res/text-triggers.tsv`.
+2. **Lean 4 abbreviations.** The table the Lean 4 VS Code extension substitutes
    for `\...` is built in, so `pi` gives `π`, `forall` gives `∀`, `to` gives `→`.
    An exact abbreviation is the only candidate, so `return` commits it: an
    author who typed `pi` meant `π`, not a face.
-2. **Emoji names and aliases**, as before: `smile` finds 🙂.
-3. **Unicode character names**, through ICU: `greek small letter pi` finds `π`,
+3. **Emoji, as bsky.app's picker searches them.** bsky.app renders
+   `@emoji-mart/react`, whose `SearchIndex` matches a lowercased query against
+   the token string emoji-mart builds from each emoji's id, name, keywords,
+   emoticons and skin-tone natives. This picker searches the same data with the
+   same tokens and the same ranking, so whatever it returns, bsky.app's picker
+   returns too — a search here is a subset of a search there. Skin-tone variants
+   are not separate results, exactly as in emoji-mart.
+4. **Unicode character names**, through ICU: `greek small letter pi` finds `π`,
    and so does the code point itself (`03c0`, `U+03C0`, `0x3c0`).
 
 Characters outside the emoji set never show up before something is typed: the
-Lean and Unicode sources run only for a non-empty query, and their entries stay
-out of the recently-used view.
+trigger, Lean and Unicode sources run only for a non-empty query, and their
+entries stay out of the recently-used view.
 
-The table is generated from the extension's own `dist/extension.js`, so it can
-be refreshed whenever that extension changes:
+The emoji table is generated from `@emoji-mart/data`, pinned to the version
+bsky.app resolves today (the picker fetches `@latest` at runtime):
+
+```sh
+python3 tools/emoji-mart/fetch_data.py   # writes src/res/emoji-mart.tsv
+```
+
+The Lean table is generated from the extension's own `dist/extension.js`, so it
+can be refreshed whenever that extension changes:
 
 ```sh
 python3 tools/lean4/update_symbols.py   # writes src/res/lean4-symbols.tsv
@@ -229,6 +249,7 @@ costs, without an input method in the way:
 ```sh
 build/search-verify pi 'greek small letter pi'
 build/search-verify --time 03c0
+build/search-verify so 'a-' happy
 ```
 
 ## Setup 😅
@@ -412,3 +433,5 @@ Project licensed under the [MIT](https://opensource.org/licenses/MIT) license: [
 Emoji [graphics](src/res/72x72) licensed by [Twitter](https://github.com/twitter) under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/) at [https://github.com/twitter/twemoji](https://github.com/twitter/twemoji/blob/master/LICENSE-GRAPHICS)
 
 Emoji [list](src/emojis.cpp) licensed by [Unicode](https://github.com/unicode-org) at [https://github.com/unicode-org/cldr](https://github.com/unicode-org/cldr/blob/master/unicode-license.txt)
+
+Emoji search [data](src/res/emoji-mart.tsv) is generated from [@emoji-mart/data](https://github.com/missive/emoji-mart) (MIT), whose keywords come from Unicode CLDR under the same license.

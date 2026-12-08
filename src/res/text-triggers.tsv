@@ -1,0 +1,24 @@
+# Text triggers the picker absorbed so that ~/.XCompose and the espanso config
+# could go away. trigger<TAB>replacement.
+#
+# A trigger is matched exactly against the search text, after trailing
+# whitespace is removed; it is case sensitive, because A- and a- are two
+# different letters. {{date}} is the local date in %Y-%m-%d form, computed when
+# the query is typed.
+so	§
+pl	¶
+e	𝑒
+lz	◊
+dm	⬥
+ut	‿
+a-	ā
+e-	ē
+i-	ī
+o-	ō
+u-	ū
+A-	Ā
+E-	Ē
+I-	Ī
+O-	Ō
+U-	Ū
+\date	{{date}}

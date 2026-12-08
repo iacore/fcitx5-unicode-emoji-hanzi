@@ -161,17 +161,9 @@ private:
 
   void addItemToEmojiList(QLayoutItem* emojiLayoutItem, EmojiLabel* label, int colspan, int& row, int& column);
 
-  enum class SearchMode {
-    AUTO,
-    CONTAINS,
-    STARTS_WITH,
-    EQUALS,
-  };
-
-  static bool stringMatches(const QString& target, const QString& search, SearchMode mode);
-
-  bool emojiMatchesSearch(const Emoji& emoji, const QString& search, SearchMode mode, QString& found);
-  bool emojiMatchesSearch(const Emoji& emoji, const QString& search, SearchMode mode);
+  // The untyped rest of the word the selected result matched, for the ghost
+  // text next to the search box; empty when nothing is left to type.
+  QString searchCompletion(const Emoji& emoji, const QString& search);
 
   std::unordered_set<std::string> _disabledEmojis;
 

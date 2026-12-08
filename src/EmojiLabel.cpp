@@ -157,7 +157,12 @@ void EmojiLabel::setEmoji(const Emoji& emoji, int w, int h) {
 
     setFont(textFont);
     setText(text);
-    setMaximumSize(w * 2.45 / pixelRatio, h * 1.10);
+
+    // A date is ten characters where a Lean symbol is one or three, so the
+    // label has to ask for the width its text needs instead of the fixed
+    // two-cell allowance.
+    const int textWidth = fontMetrics().horizontalAdvance(text);
+    setMaximumSize(std::max(textWidth + 2, static_cast<int>(w * 2.45 / pixelRatio)), h * 1.10);
   }
 }
 

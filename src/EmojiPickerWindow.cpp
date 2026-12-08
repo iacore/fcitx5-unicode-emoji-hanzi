@@ -1,7 +1,9 @@
 #include "EmojiPickerWindow.hpp"
 #include "EmojiLabel.hpp"
+#include "EmojiMartSearch.hpp"
 #include "HandwritingPanel.hpp"
 #include "LeanSymbols.hpp"
+#include "TextTriggers.hpp"
 #include "UnicodeSearch.hpp"
 #include "emojis.hpp"
 #include "kaomojis.hpp"
@@ -20,6 +22,7 @@
 #include <memory>
 #include <mutex>
 #include <unistd.h>
+#include <unordered_map>
 #include <vector>
 
 Emoji convertKaomojiToEmoji(const Kaomoji& kaomoji) {
@@ -43,6 +46,27 @@ Emoji unicodeEmoji(const UnicodeMatch& match) {
     : match.name;
 
   return Emoji{name.toStdString(), QString::fromUcs4(&codePoint, 1).toStdString(), kSearchOnlyVersion};
+}
+
+// A bsky.app search result, told through the emoji the picker already knows:
+// that entry carries the CLDR name and the version that puts the character in
+// the recently-used list. A character newer than the compiled table keeps the
+// English name from emoji-mart instead.
+Emoji emojiMartEmoji(const EmojiMartEntry& entry) {
+  static const std::unordered_map<std::string, const Emoji*> byCode = [] {
+    std::unordered_map<std::string, const Emoji*> index;
+    for (const Emoji& emoji : emojis) {
+      index.emplace(emoji.code, &emoji);
+    }
+    return index;
+  }();
+
+  const auto found = byCode.find(entry.native.toStdString());
+  if (found != byCode.end()) {
+    return *found->second;
+  }
+
+  return Emoji{entry.name.toStdString(), entry.native.toStdString(), kSearchOnlyVersion};
 }
 
 void moveQWidgetToCenter(QWidget* window) {
@@ -324,68 +348,32 @@ bool stringIncludes(const std::string& text, const std::string& search) {
   }
 }
 
-bool EmojiPickerWindow::stringMatches(const QString& target, const QString& search, SearchMode mode) {
-  if (mode == SearchMode::AUTO) {
-    if (search.length() < 3) {
-      mode = SearchMode::STARTS_WITH;
-    } else {
-      mode = SearchMode::CONTAINS;
-    }
-  }
-
-  switch (mode) {
-  case SearchMode::CONTAINS:
-    return target.contains(search, Qt::CaseInsensitive);
-
-  case SearchMode::STARTS_WITH:
-    return target.startsWith(search, Qt::CaseInsensitive);
-
-  case SearchMode::EQUALS:
-    return QString::compare(target, search, Qt::CaseInsensitive) == 0;
-
-  default:
-    return false;
-  }
-}
-
-bool EmojiPickerWindow::emojiMatchesSearch(const Emoji& emoji, const QString& search, SearchMode mode, QString& found) {
-  QString emojiName = tr(emoji.name.data());
-
-  if (stringMatches(emojiName, search, mode)) {
-    found = emojiName;
-    return true;
+QString EmojiPickerWindow::searchCompletion(const Emoji& emoji, const QString& search) {
+  // The result's own name and aliases are what it is called, so they win over
+  // the emoji-mart token the result was found by.
+  const QString emojiName = tr(emoji.name.data());
+  if (emojiName.startsWith(search, Qt::CaseInsensitive)) {
+    return emojiName;
   }
 
   for (const QString& alias : _emojiAliases[emoji.code]) {
-    if (stringMatches(alias, search, mode)) {
-      found = alias;
-      return true;
+    if (alias.startsWith(search, Qt::CaseInsensitive)) {
+      return alias;
     }
   }
 
-  return false;
-}
-
-bool EmojiPickerWindow::emojiMatchesSearch(const Emoji& emoji, const QString& search, SearchMode mode) {
-  QString found;
-
-  return emojiMatchesSearch(emoji, search, mode, found);
+  return emojiMartCompletion(QString::fromStdString(emoji.code), search);
 }
 
 void EmojiPickerWindow::updateSearchCompletion() {
   QString search = _searchEdit->text();
 
-  QString completion = "";
-  int indexOfSearch = -1;
+  QString completion;
   if (!search.isEmpty() && selectedEmojiLabel()) {
-    const Emoji& emoji = selectedEmojiLabel()->emoji();
-
-    if (emojiMatchesSearch(emoji, search, SearchMode::AUTO, completion)) {
-      indexOfSearch = completion.indexOf(search, 0, Qt::CaseInsensitive);
-    }
+    completion = searchCompletion(selectedEmojiLabel()->emoji(), search);
   }
 
-  if (indexOfSearch < 0) {
+  if (completion.isEmpty()) {
     _searchCompletion->setTextMargins(0, 0, 0, 0);
     _searchCompletion->setText("");
     return;
@@ -398,7 +386,7 @@ void EmojiPickerWindow::updateSearchCompletion() {
   const int typedWidth = _searchEdit->fontMetrics().horizontalAdvance(search);
 
   _searchCompletion->setTextMargins(typedWidth, 0, 0, 0);
-  _searchCompletion->setText(completion.mid(indexOfSearch + search.length()));
+  _searchCompletion->setText(completion.mid(search.length()));
 }
 
 void EmojiPickerWindow::addItemToEmojiList(QLayoutItem* emojiLayoutItem, EmojiLabel* label, int colspan, int& row, int& column) {
@@ -522,17 +510,13 @@ void EmojiPickerWindow::updateEmojiList() {
       addedEmojis.emplace(emoji.code);
     };
 
-    auto addEmojis = [&](SearchMode searchMode) {
+    auto addEmojis = [&]() {
       for (const auto& emoji : emojis) {
         if (addedEmojis.count(emoji.code) != 0) {
           continue;
         }
 
         if (_disabledEmojis.count(emoji.code) != 0) {
-          continue;
-        }
-
-        if (searching && !emojiMatchesSearch(emoji, search, searchMode)) {
           continue;
         }
 
@@ -545,16 +529,22 @@ void EmojiPickerWindow::updateEmojiList() {
     };
 
     if (!searching) {
-      addEmojis(SearchMode::AUTO);
+      addEmojis();
       break;
     }
 
-    // A typed query is answered by three sources, in this order: the Lean 4
-    // abbreviation table, the emoji names and aliases, and finally the Unicode
-    // character names. The first two are not character sources, so a match
-    // there ends the search; the character space is walked only when neither
-    // knows the word. Nothing here runs before a query is typed, which is why
-    // no character outside the emoji set shows up in the plain list.
+    // A typed query is answered by four sources, in this order: the picker's
+    // own text triggers (the XCompose sequences and the espanso replacements it
+    // absorbed), the Lean 4 abbreviation table, emoji as bsky.app's picker
+    // searches them, and finally the Unicode character names. None of the
+    // first three is a broad character space, so a match there ends the search;
+    // Unicode names are walked only when nothing else knows the word.
+    QString triggered;
+    if (findTextTrigger(search, triggered)) {
+      addEmoji(Emoji{search.trimmed().toStdString(), triggered.toStdString(), kSearchOnlyVersion});
+      break;
+    }
+
     if (const LeanSymbol* exact = findExactLeanSymbol(search)) {
       // An exact abbreviation is the symbol the author meant: choose it.
       addEmoji(lean4Emoji(*exact));
@@ -573,9 +563,12 @@ void EmojiPickerWindow::updateEmojiList() {
       break;
     }
 
-    addEmojis(SearchMode::EQUALS);
-    addEmojis(SearchMode::STARTS_WITH);
-    addEmojis(SearchMode::AUTO);
+    for (const EmojiMartMatch& match : searchEmojiMart(search, kMaxSearchResults)) {
+      if (row > 6) {
+        break;
+      }
+      addEmoji(emojiMartEmoji(*match.entry));
+    }
     if (!addedEmojis.empty()) {
       break;
     }
