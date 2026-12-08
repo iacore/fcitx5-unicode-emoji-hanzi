@@ -3,7 +3,8 @@
 #
 # A trigger is matched exactly against the search text, after trailing
 # whitespace is removed; it is case sensitive, because A- and a- are two
-# different letters. {{date}} is the local date in %Y-%m-%d form, computed when
+# different letters. {{date}} is the local date in %Y-%m-%d form, {{time}} the
+# local time in %H:%M:%S, and {{datetime}} both together; each is computed when
 # the query is typed.
 so	§
 pl	¶
@@ -22,3 +23,5 @@ I-	Ī
 O-	Ō
 U-	Ū
 \date	{{date}}
+\time	{{time}}
+\datetime	{{datetime}}

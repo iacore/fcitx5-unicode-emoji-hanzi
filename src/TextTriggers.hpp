@@ -15,5 +15,6 @@ const std::vector<TextTrigger>& textTriggers();
 
 // True and fills `replacement` when `query` is a trigger. Trailing whitespace
 // is ignored, so the espanso spelling `a- ` works; matching is otherwise exact
-// and case sensitive. `{{date}}` is expanded at call time.
+// and case sensitive. `{{date}}`, `{{time}}` and `{{datetime}}` are expanded at
+// call time.
 bool findTextTrigger(const QString& query, QString& replacement);

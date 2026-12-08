@@ -207,7 +207,9 @@ first source that knows the query ends the search:
 1. **Text triggers.** The mnemonics the picker absorbed when `~/.XCompose` and
    the espanso configuration were retired: `so` gives `§`, `pl` gives `¶`, `e`
    gives `𝑒`, `lz` gives `◊`, `dm` gives `⬥`, `ut` gives `‿`, `a-` through `u-`
-   and their capitals give the macron vowels, and `\date` gives today's date.
+   and their capitals give the macron vowels; `\date`, `\time` and `\datetime`
+   give the local date, the local time, and both together
+   (`2026-12-09 14:03:27`).
    Matching is exact and case sensitive; trailing whitespace is ignored, which
    makes espanso's spelling `a- ` work too. The table is
    `src/res/text-triggers.tsv`.
